@@ -8,6 +8,8 @@ import departmentRoutes from './departments.routes.js';
 import feedRoutes from './feed.routes.js';
 import healthRoutes from './health.routes.js';
 import reportRoutes from './reports.routes.js';
+import analyticsRoutes from './analytics.routes.js';
+import dashboardRoutes from './dashboard.routes.js';
 import meRoutes from './me.routes.js';
 import alertRoutes from './alerts.routes.js';
 import taskRoutes from './tasks.routes.js';
@@ -45,6 +47,12 @@ router.use('/health', healthRoutes);
 
 // Routes des rapports financiers (nouveau module)
 router.use('/reports', reportRoutes);
+
+// Routes analytiques (nouveau module)
+router.use('/analytics', analyticsRoutes);
+
+// Routes dashboard (nouveau module)
+router.use('/dashboard', dashboardRoutes);
 
 
 

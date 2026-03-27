@@ -388,7 +388,13 @@ onMounted(async () => {
               <h3 class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Informations Clés</h3>
               <div class="space-y-2">
                 <p class="text-lg font-black text-slate-800">{{ form.name }}</p>
-                <p class="text-xs font-bold text-slate-500 uppercase tracking-widest">📍 {{ store.departments.find(d => d._id === form.department)?.name }} • {{ currentCategory?.name }}</p>
+                <p class="text-xs font-bold text-slate-500 uppercase tracking-widest">
+                  <svg class="w-3 h-3 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                  </svg>
+                  {{ store.departments.find(d => d._id === form.department)?.name }} • {{ currentCategory?.name }}
+                </p>
                 <div class="flex gap-4 mt-4">
                   <div class="text-[10px] font-black">DU {{ form.startDate }}</div>
                   <div class="text-[10px] font-black">AU {{ form.expectedEndDate }}</div>
@@ -399,9 +405,24 @@ onMounted(async () => {
             <div class="p-6 bg-slate-50 rounded-3xl border border-slate-100 space-y-4">
               <h3 class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Objectifs & Cibles</h3>
               <ul class="space-y-2 text-sm font-bold text-slate-700">
-                <li v-for="sc in form.speciesCategories" :key="sc.name">🐾 {{ sc.name }} : {{ sc.animalCount }} unités</li>
-                <li v-if="form.goalMetrics.targetWeight">⚖️ Poids cible : {{ form.goalMetrics.targetWeight }} kg</li>
-                <li v-if="form.goalMetrics.targetAge">⏳ Âge cible : {{ form.goalMetrics.targetAge }} jours</li>
+                <li v-for="sc in form.speciesCategories" :key="sc.name">
+                  <svg class="w-3 h-3 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path>
+                  </svg>
+                  {{ sc.name }} : {{ sc.animalCount }} unités
+                </li>
+                <li v-if="form.goalMetrics.targetWeight">
+                  <svg class="w-3 h-3 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 6h18M7 12h10M7 18h10"></path>
+                  </svg>
+                  Poids cible : {{ form.goalMetrics.targetWeight }} kg
+                </li>
+                <li v-if="form.goalMetrics.targetAge">
+                  <svg class="w-3 h-3 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                  </svg>
+                  Âge cible : {{ form.goalMetrics.targetAge }} jours
+                </li>
               </ul>
             </div>
           </div>

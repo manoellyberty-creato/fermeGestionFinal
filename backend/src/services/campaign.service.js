@@ -336,7 +336,9 @@ export async function updateCampaign(campaignId, data) {
         categoryId,
         startDate,
         expectedEndDate,
-        budget
+        budget,
+        status,
+        actualEndDate
     } = data;
 
     if (name && name.length < 3) throw Object.assign(new Error("Nom trop court"), { statusCode: 400 });

@@ -125,11 +125,15 @@ const handleAddAnimal = async () => {
     title: 'Ajouter un animal',
     html: `
       <div class="space-y-4 text-left">
-        <label class="block text-[10px] font-black text-slate-400 uppercase mb-1">Campagne Active</label>
-        <select id="swal-camp" class="swal2-input !w-full !m-0">
-          <option value="">Sélectionner une campagne</option>
-          ${Object.entries(campaignOptions).map(([id, name]) => `<option value="${id}">${name}</option>`).join('')}
-        </select>
+        <label class="block text-[10px] font-black text-slate-400 uppercase mb-1">Campagne(s) Active(s)</label>
+        <div class="max-h-32 overflow-y-auto border border-gray-300 rounded p-2">
+          ${Object.entries(campaignOptions).map(([id, name]) => `
+            <label class="flex items-center mb-2 cursor-pointer hover:bg-gray-50 p-1 rounded">
+              <input type="checkbox" value="${id}" class="mr-2" />
+              <span class="text-sm">${name}</span>
+            </label>
+          `).join('')}
+        </div>
 
         <label class="block text-[10px] font-black text-slate-400 uppercase mb-1 mt-4">Identification (Tag)</label>
         <input id="swal-tag" class="swal2-input !w-full !m-0" placeholder="Ex: POULET_001">
@@ -145,32 +149,56 @@ const handleAddAnimal = async () => {
     showCancelButton: true,
     confirmButtonText: 'Ajouter',
     preConfirm: () => {
-      const campaignId = document.getElementById('swal-camp').value;
+      const checkboxes = document.querySelectorAll('input[type="checkbox"]:checked');
+      const selectedCampaigns = Array.from(checkboxes).map(cb => cb.value);
       const tag = document.getElementById('swal-tag').value;
       const weight = document.getElementById('swal-weight').value;
-      if (!campaignId || !tag || !weight) {
-        Swal.showValidationMessage('Campagne, Tag et Poids sont requis');
+      
+      if (!selectedCampaigns.length || !tag || !weight) {
+        Swal.showValidationMessage('Au moins une campagne, Tag et Poids sont requis');
         return false;
       }
-      const camp = campaignStore.campaigns.find(c => c._id === campaignId);
-      return {
-        campaign: campaignId,
-        tagNumber: tag,
-        nom: document.getElementById('swal-name').value || tag,
-        weight: Number(weight),
-        currentWeight: Number(weight),
-        department: camp.department?._id || camp.department,
-        espece: camp.categoryId?.name || 'Inconnue',
-        growthHistory: [{ date: new Date(), weight: Number(weight) }]
-      };
+      
+      // Créer l'animal pour chaque campagne sélectionnée
+      const animals = selectedCampaigns.map(campaignId => {
+        const camp = campaignStore.campaigns.find(c => c._id === campaignId);
+        return {
+          campaign: campaignId,
+          tagNumber: tag,
+          nom: document.getElementById('swal-name').value || tag,
+          weight: Number(weight),
+          currentWeight: Number(weight),
+          department: camp.department?._id || camp.department,
+          espece: camp.categoryId?.name || 'Inconnue',
+          growthHistory: [{ date: new Date(), weight: Number(weight) }]
+        };
+      });
+      
+      // Retourner le tableau d'animaux à créer
+      return animals;
     }
   });
 
   if (formValues) {
-    const res = await animalService.create(formValues);
-    if (res) {
-      notifySuccess("Animal ajouté avec succès");
-      loadData();
+    // Si formValues est un tableau, créer plusieurs animaux
+    if (Array.isArray(formValues)) {
+      const results = await Promise.all(
+        formValues.map(animalData => animalService.create(animalData))
+      );
+      
+      if (results.every(res => res)) {
+        notifySuccess(`${formValues.length} animal(aux) ajouté(s) avec succès`);
+        loadData();
+      } else {
+        notifyError("Erreur lors de l'ajout de certains animaux");
+      }
+    } else {
+      // Ancienne logique pour un seul animal
+      const res = await animalService.create(formValues);
+      if (res) {
+        notifySuccess("Animal ajouté avec succès");
+        loadData();
+      }
     }
   }
 };
@@ -268,10 +296,17 @@ onMounted(loadData);
         </div>
         <div class="flex gap-3 w-full md:w-auto">
           <button v-if="['admin', 'manager', 'agent'].includes(userRole)" @click="handleAddAnimal" class="flex-1 md:flex-none px-6 py-3 bg-blue-600 text-white rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-blue-700 transition-all shadow-xl shadow-blue-200 flex items-center justify-center gap-2">
-            <span>➕</span> AJOUTER ANIMAL
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+            </svg>
+            AJOUTER ANIMAL
           </button>
           <button @click="handleScanClick" class="flex-1 md:flex-none px-6 py-3 bg-slate-900 text-white rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-black transition-all shadow-xl shadow-slate-200 flex items-center justify-center gap-2">
-            <span>📷</span> SCANNER QR CODE
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path>
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path>
+            </svg>
+            SCANNER QR CODE
           </button>
         </div>
       </header>
@@ -398,7 +433,10 @@ onMounted(loadData);
               <!-- Historique de Croissance -->
               <div class="space-y-4">
                 <h3 class="text-xs font-black text-slate-900 uppercase tracking-widest flex items-center gap-2">
-                  📈 Historique de poids
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path>
+                  </svg>
+                  Historique de poids
                 </h3>
                 <div v-if="selectedAnimal.growthHistory?.length > 0" class="space-y-2 max-h-48 overflow-y-auto pr-2 custom-scrollbar">
                   <div v-for="log in selectedAnimal.growthHistory" :key="log._id" class="flex justify-between items-center p-3 bg-slate-50 rounded-xl border border-slate-100">
@@ -427,7 +465,10 @@ onMounted(loadData);
             <!-- Prescriptions Médicales -->
             <div class="space-y-4">
               <h3 class="text-xs font-black text-slate-900 uppercase tracking-widest flex items-center gap-2">
-                🩺 Dossier Médical & Prescriptions
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path>
+                </svg>
+                Dossier Médical & Prescriptions
               </h3>
               <div v-if="loadingPrescriptions" class="flex justify-center py-4">
                 <div class="animate-spin rounded-full h-6 w-6 border-2 border-blue-600 border-t-transparent"></div>
@@ -451,10 +492,16 @@ onMounted(loadData);
             <!-- Boutons d'action Fiche -->
             <div class="flex gap-3 pt-4">
               <button @click="printQRCode(selectedAnimal)" class="flex-1 py-4 bg-slate-100 text-slate-700 rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-slate-200 transition-all flex items-center justify-center gap-2">
-                🖨️ Imprimer QR Code
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path>
+                </svg>
+                Imprimer QR Code
               </button>
               <button @click="router.push(`/campaigns/${selectedAnimal.campaign?._id}`)" class="flex-1 py-4 bg-blue-600 text-white rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-blue-700 transition-all flex items-center justify-center gap-2 shadow-lg shadow-blue-100">
-                🚀 Voir Campagne
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                </svg>
+                Voir Campagne
               </button>
             </div>
 

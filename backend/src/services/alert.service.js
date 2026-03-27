@@ -132,73 +132,168 @@ class AlertService {
             return { campaignId, alerts, error: "ID de campagne invalide" };
         }
         const validCampaignId = new mongoose.Types.ObjectId(campaignId);
-        const animals = await Animal.find({ campaign: validCampaignId });
-    const totalAnimals = animals.length;
-
-    if (totalAnimals === 0) {
-        return { campaignId, alerts };
-    }
-
-    // ===> ALERTE MORTALITÉ
-    const deadAnimals = animals.filter(a => a.status === "mort").length;
-    const mortalityRate = (deadAnimals / totalAnimals) * 100;
-
-    if (mortalityRate >= 10) {
-        alerts.push({
-            type: "mortality",
-            level: "danger",
-            message: `Taux de mortalité élevé (${mortalityRate.toFixed(2)}%)`
+        
+        // Récupérer les seuils actifs depuis la base de données
+        const thresholds = await Threshold.find({ isActive: true });
+        const thresholdMap = {};
+        thresholds.forEach(threshold => {
+            thresholdMap[threshold.type] = {
+                warning: threshold.warningValue,
+                critical: threshold.criticalValue,
+                unit: threshold.unit
+            };
         });
-    }
 
-    // ===> ALERTE PERTE DE POIDS
-    let weightLossCount = 0;
-    animals.forEach(animal => {
-        if (animal.growthHistory && animal.growthHistory.length >= 2) {
-            const last = animal.growthHistory[animal.growthHistory.length - 1].weight;
-            const previous = animal.growthHistory[animal.growthHistory.length - 2].weight;
+        const animals = await Animal.find({ campaign: validCampaignId });
+        const totalAnimals = animals.length;
 
-            if (previous > 0) {
-                const lossPercent = ((previous - last) / previous) * 100;
-                if (lossPercent >= 15) {
-                    weightLossCount++;
+        if (totalAnimals === 0) {
+            return { campaignId, alerts };
+        }
+
+        // ===> ALERTE MORTALITÉ (avec seuils dynamiques)
+        const deadAnimals = animals.filter(a => a.statut === "mort" || a.healthStatus === "deceased").length;
+        const mortalityRate = (deadAnimals / totalAnimals) * 100;
+
+        if (thresholdMap.mortality) {
+            if (mortalityRate >= thresholdMap.mortality.critical) {
+                alerts.push({
+                    type: "mortality",
+                    level: "critical",
+                    message: `Taux de mortalité critique : ${mortalityRate.toFixed(2)}% (seuil: ${thresholdMap.mortality.critical}%)`
+                });
+            } else if (mortalityRate >= thresholdMap.mortality.warning) {
+                alerts.push({
+                    type: "mortality",
+                    level: "warning",
+                    message: `Taux de mortalité élevé : ${mortalityRate.toFixed(2)}% (seuil: ${thresholdMap.mortality.warning}%)`
+                });
+            }
+        }
+
+    // ===> ALERTE PERTE DE POIDS (avec seuils dynamiques)
+        let weightLossCount = 0;
+        animals.forEach(animal => {
+            if (animal.growthHistory && animal.growthHistory.length >= 2) {
+                const last = animal.growthHistory[animal.growthHistory.length - 1].weight;
+                const previous = animal.growthHistory[animal.growthHistory.length - 2].weight;
+
+                if (previous > 0) {
+                    const lossPercent = ((previous - last) / previous) * 100;
+                    if (lossPercent >= 15) { // Seuil par défaut si non défini
+                        weightLossCount++;
+                    }
+                }
+            }
+        });
+
+        const weightLossRate = (weightLossCount / totalAnimals) * 100;
+        
+        if (thresholdMap.weight_loss) {
+            if (weightLossRate >= thresholdMap.weight_loss.critical) {
+                alerts.push({
+                    type: "weight_loss",
+                    level: "critical",
+                    message: `Perte de poids critique : ${weightLossRate.toFixed(2)}% des animaux (seuil: ${thresholdMap.weight_loss.critical}%)`
+                });
+            } else if (weightLossRate >= thresholdMap.weight_loss.warning) {
+                alerts.push({
+                    type: "weight_loss",
+                    level: "warning",
+                    message: `Perte de poids anormale : ${weightLossRate.toFixed(2)}% des animaux (seuil: ${thresholdMap.weight_loss.warning}%)`
+                });
+            }
+        }
+
+    // ===> ALERTE MALADIE CONTAGIEUSE (Dernières 72h)
+        const recentPrescriptions = await Prescription.find({
+            campaignId: validCampaignId,
+            createdAt: {
+                $gte: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000)
+            }
+        });
+
+        const medicationMap = {};
+        recentPrescriptions.forEach(p => {
+            const medName = p.medication?.name || "Médicament inconnu";
+            medicationMap[medName] = (medicationMap[medName] || 0) + 1;
+        });
+
+        for (const medName in medicationMap) {
+            if (medicationMap[medName] >= 5) {
+                alerts.push({
+                    type: "disease",
+                    level: "critical",
+                    message: `Alerte sanitaire : ${medicationMap[medName]} prescriptions de ${medName} en 72h.`
+                });
+            }
+        }
+
+        // ===> ALERTE STOCK (avec seuils dynamiques)
+        const Feed = require("../models/Feed.js");
+        const feeds = await Feed.find({ campaign: validCampaignId });
+        
+        if (thresholdMap.stock && feeds.length > 0) {
+            const lowStockFeeds = feeds.filter(feed => {
+                if (feed.stock && feed.minStock) {
+                    const stockPercentage = (feed.stock / feed.minStock) * 100;
+                    return stockPercentage <= thresholdMap.stock.warning;
+                }
+                return false;
+            });
+
+            if (lowStockFeeds.length > 0) {
+                const criticalStockFeeds = lowStockFeeds.filter(feed => {
+                    if (feed.stock && feed.minStock) {
+                        const stockPercentage = (feed.stock / feed.minStock) * 100;
+                        return stockPercentage <= thresholdMap.stock.critical;
+                    }
+                    return false;
+                });
+
+                if (criticalStockFeeds.length > 0) {
+                    alerts.push({
+                        type: "stock",
+                        level: "critical",
+                        message: `Stock critique : ${criticalStockFeeds.length} aliments en dessous du seuil critique`
+                    });
+                } else if (lowStockFeeds.length > 0) {
+                    alerts.push({
+                        type: "stock",
+                        level: "warning",
+                        message: `Stock bas : ${lowStockFeeds.length} aliments en dessous du seuil d'avertissement`
+                    });
                 }
             }
         }
-    });
 
-    const weightLossRate = (weightLossCount / totalAnimals) * 100;
-    if (weightLossRate >= 20) {
-        alerts.push({
-            type: "weight_loss",
-            level: "warning",
-            message: `Perte de poids anormale sur ${weightLossRate.toFixed(2)}% des animaux`
-        });
-    }
-
-    // ===> ALERTE MALADIE CONTAGIEUSE (Dernières 72h)
-    const recentPrescriptions = await Prescription.find({
-        campaignId: validCampaignId,
-        createdAt: {
-            $gte: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000)
-        }
-    });
-
-    const medicationMap = {};
-    recentPrescriptions.forEach(p => {
-        const medName = p.medication?.name || "Médicament inconnu";
-        medicationMap[medName] = (medicationMap[medName] || 0) + 1;
-    });
-
-    for (const medName in medicationMap) {
-        if (medicationMap[medName] >= 5) {
-            alerts.push({
-                type: "disease",
-                level: "danger",
-                message: `Alerte sanitaire : ${medicationMap[medName]} prescriptions de ${medName} en 72h.`
+        // ===> ALERTE BUDGET (avec seuils dynamiques)
+        const Transaction = require("../models/Transaction.js");
+        const campaign = await Campaign.findById(validCampaignId);
+        
+        if (thresholdMap.budget && campaign && campaign.budget) {
+            const transactions = await Transaction.find({
+                campaign: validCampaignId,
+                type: 'expense'
             });
+            
+            const totalExpenses = transactions.reduce((sum, t) => sum + (t.amount || 0), 0);
+            const budgetUsagePercentage = (totalExpenses / campaign.budget) * 100;
+
+            if (budgetUsagePercentage >= thresholdMap.budget.critical) {
+                alerts.push({
+                    type: "budget",
+                    level: "critical",
+                    message: `Budget critique : ${budgetUsagePercentage.toFixed(1)}% utilisé (seuil: ${thresholdMap.budget.critical}%)`
+                });
+            } else if (budgetUsagePercentage >= thresholdMap.budget.warning) {
+                alerts.push({
+                    type: "budget",
+                    level: "warning",
+                    message: `Budget élevé : ${budgetUsagePercentage.toFixed(1)}% utilisé (seuil: ${thresholdMap.budget.warning}%)`
+                });
+            }
         }
-    }
 
     return {
         campaignId,

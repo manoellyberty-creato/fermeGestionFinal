@@ -31,7 +31,10 @@
             :class="errors.name ? 'border-red-500 bg-red-50' : 'border-slate-200'"
           />
           <p v-if="errors.name" class="text-red-500 text-sm mt-1 flex items-center gap-1">
-            <span class="text-lg">⚠️</span> {{ errors.name }}
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.732-.833-2.502 0L4.314 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
+            </svg>
+            {{ errors.name }}
           </p>
         </div>
 
@@ -50,7 +53,10 @@
             </option>
           </select>
           <p v-if="errors.categoryId" class="text-red-500 text-sm mt-1 flex items-center gap-1">
-            <span class="text-lg">⚠️</span> {{ errors.categoryId }}
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.732-.833-2.502 0L4.314 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
+            </svg>
+            {{ errors.categoryId }}
           </p>
         </div>
 
@@ -69,7 +75,10 @@
             </option>
           </select>
           <p v-if="errors.department" class="text-red-500 text-sm mt-1 flex items-center gap-1">
-            <span class="text-lg">⚠️</span> {{ errors.department }}
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.732-.833-2.502 0L4.314 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
+            </svg>
+            {{ errors.department }}
           </p>
         </div>
 

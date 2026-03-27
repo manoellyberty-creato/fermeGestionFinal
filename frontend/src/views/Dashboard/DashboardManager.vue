@@ -1,34 +1,37 @@
 <script setup>
-import { onMounted } from 'vue'
+import { onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { useManagerDashboard } from '../../stores/useManagerDashboard'
+import { useDashboardStore } from '../../stores/dashboard.store.js'
+import { useCampaignStore } from '../../stores/campaign.store'
 import OperationalKpiCard from '../../components/dashboard/OperationalKpiCard.vue'
 import MortalityChart from '../../components/dashboard/MortalityChart.vue'
 
 const router = useRouter()
-const managerStore = useManagerDashboard()
+const dashboardStore = useDashboardStore()
+const campaignStore = useCampaignStore()
 
 const formatCurrency = (value) => {
-  return new Intl.NumberFormat('fr-FR', {
-    style: 'currency',
-    currency: 'XOF',
-    minimumFractionDigits: 0
-  }).format(value || 0)
+  return dashboardStore.formatCurrency(value)
 }
 
+// Données calculées
+const activeCampaigns = computed(() => dashboardStore.campaignPerformance.filter(c => c.status === 'active'))
+const campaignsAtRisk = computed(() => dashboardStore.campaignsAtRisk)
+const topPerformingCampaigns = computed(() => dashboardStore.topPerformingCampaigns)
+
 const handleCampaignChange = async () => {
-  if (managerStore.selectedCampaign) {
-    await managerStore.selectCampaign(managerStore.selectedCampaign)
+  if (dashboardStore.selectedCampaign) {
+    await dashboardStore.selectCampaign(dashboardStore.selectedCampaign)
   }
 }
 
 const exportReport = () => {
-  // Logique d'exportation
   console.log("Exportation du rapport global...")
 }
 
-onMounted(() => {
-  managerStore.fetchAll()
+onMounted(async () => {
+  await dashboardStore.fetchDashboardKPIs()
+  await campaignStore.fetchCampaigns()
 })
 </script>
 
@@ -51,7 +54,7 @@ onMounted(() => {
           Exporter Rapport
         </button>
         <button 
-          @click="router.push('/campagnes')"
+          @click="router.push({ name: 'CampaignCreate' })"
           class="px-4 py-2 bg-green-600 text-white rounded-xl font-bold hover:bg-green-700 transition-all shadow-lg shadow-green-100 flex items-center gap-2"
         >
           <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5">
@@ -59,21 +62,6 @@ onMounted(() => {
           </svg>
           Nouvelle Campagne
         </button>
-      </div>
-    </div>
-
-    <!-- Bannière alertes critiques -->
-    <div v-if="managerStore.criticalAlerts.length > 0" class="relative overflow-hidden bg-red-600 text-white p-4 rounded-2xl shadow-xl animate-pulse">
-      <div class="flex items-center gap-4">
-        <div class="p-2 bg-red-500 rounded-lg animate-bounce">
-          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" />
-          </svg>
-        </div>
-        <div>
-          <h3 class="font-black uppercase tracking-wider">Alertes Critiques en Temps Réel</h3>
-          <p class="text-red-100 font-medium">{{ managerStore.criticalAlerts[0].message }}</p>
-        </div>
       </div>
     </div>
 
@@ -89,7 +77,7 @@ onMounted(() => {
           <span class="text-xs font-black text-blue-600 bg-blue-50 px-2 py-1 rounded-full">ACTIVES</span>
         </div>
         <h3 class="text-gray-500 font-bold text-sm uppercase tracking-wider">Campagnes Actives</h3>
-        <p class="text-3xl font-black text-gray-900 mt-1">{{ managerStore.activeCampaignsCount }}</p>
+        <p class="text-3xl font-black text-gray-900 mt-1">{{ dashboardStore.kpis.activeCampaigns }}</p>
       </div>
 
       <div class="bg-white p-6 rounded-3xl shadow-sm border border-gray-100 hover:shadow-md transition-shadow">
@@ -103,7 +91,7 @@ onMounted(() => {
           <span class="text-xs font-black text-green-600 bg-green-50 px-2 py-1 rounded-full">STOCK</span>
         </div>
         <h3 class="text-gray-500 font-bold text-sm uppercase tracking-wider">Total Animaux</h3>
-        <p class="text-3xl font-black text-gray-900 mt-1">{{ managerStore.totalAnimalsCount }}</p>
+        <p class="text-3xl font-black text-gray-900 mt-1">{{ dashboardStore.kpis.totalAnimals }}</p>
       </div>
 
       <div class="bg-white p-6 rounded-3xl shadow-sm border border-gray-100 hover:shadow-md transition-shadow">
@@ -116,7 +104,7 @@ onMounted(() => {
           <span class="text-xs font-black text-purple-600 bg-purple-50 px-2 py-1 rounded-full">OBJECTIFS</span>
         </div>
         <h3 class="text-gray-500 font-bold text-sm uppercase tracking-wider">Taux Réussite</h3>
-        <p class="text-3xl font-black text-gray-900 mt-1">{{ managerStore.successRate }}%</p>
+        <p class="text-3xl font-black text-gray-900 mt-1">{{ dashboardStore.profitMargin.toFixed(1) }}%</p>
       </div>
 
       <div class="bg-white p-6 rounded-3xl shadow-sm border border-gray-100 hover:shadow-md transition-shadow">
@@ -129,7 +117,7 @@ onMounted(() => {
           <span class="text-xs font-black text-orange-600 bg-orange-50 px-2 py-1 rounded-full">FINANCE</span>
         </div>
         <h3 class="text-gray-500 font-bold text-sm uppercase tracking-wider">Budget Moyen</h3>
-        <p class="text-3xl font-black text-gray-900 mt-1">{{ formatCurrency(managerStore.averageBudget) }}</p>
+        <p class="text-3xl font-black text-gray-900 mt-1">{{ formatCurrency(dashboardStore.kpis.totalBudget) }}</p>
       </div>
     </div>
 
@@ -147,15 +135,15 @@ onMounted(() => {
 
           <div class="space-y-4">
             <div 
-              v-for="campaign in managerStore.campaigns" 
-              :key="campaign._id"
+              v-for="campaign in dashboardStore.campaignPerformance" 
+              :key="campaign.id"
               class="group p-4 bg-gray-50 rounded-2xl border border-transparent hover:border-green-200 hover:bg-white transition-all cursor-pointer"
-              @click="router.push(`/campagnes/${campaign._id}`)"
+              @click="router.push({ name: 'CampaignDetail', params: { id: campaign.id }})"
             >
               <div class="flex justify-between items-center mb-3">
                 <div>
                   <h4 class="font-black text-gray-900">{{ campaign.name }}</h4>
-                  <p class="text-xs text-gray-400 font-bold uppercase">{{ campaign.type }} • {{ campaign.status }}</p>
+                  <p class="text-xs text-gray-400 font-bold uppercase">{{ campaign.department }} • {{ campaign.status }}</p>
                 </div>
                 <div class="text-right">
                   <span class="text-sm font-black text-green-600">{{ campaign.progress || 0 }}%</span>
@@ -198,21 +186,21 @@ onMounted(() => {
 
       <!-- Sidebar droite -->
       <div class="space-y-8">
-        <!-- Alertes Équipe -->
+        <!-- Actions Rapides -->
         <div class="bg-white p-6 rounded-3xl shadow-sm border border-gray-100">
           <h2 class="text-lg font-black text-gray-900 uppercase italic mb-6">Alertes Équipe</h2>
           <div class="space-y-4">
-            <div v-if="managerStore.teamAlerts.length === 0" class="text-center py-8">
+            <div v-if="dashboardStore.alerts.length === 0" class="text-center py-8">
               <div class="text-blue-500 mb-2 flex justify-center">
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-10 h-10">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09ZM18.259 8.715 18 9.75l-.259-1.035a3.375 3.375 0 0 0-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 0 0 2.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 0 0 2.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 0 0-2.456 2.456ZM16.894 20.567 16.5 22.25l-.394-1.683a2.625 2.625 0 0 0-1.923-1.923L12.5 18.25l1.683-.394a2.625 2.625 0 0 0 1.923-1.923L16.5 14.25l.394 1.683a2.625 2.625 0 0 0 1.923 1.923L20.5 18.25l-1.683.394a2.625 2.625 0 0 0-1.923 1.923Z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
                 </svg>
               </div>
               <p class="text-gray-400 font-bold text-sm">Aucune alerte en attente</p>
             </div>
             <div 
-              v-for="alert in managerStore.teamAlerts" 
-              :key="alert._id"
+              v-for="alert in dashboardStore.alerts" 
+              :key="alert.id || alert._id"
               class="flex gap-4 p-3 rounded-2xl bg-gray-50 border-l-4"
               :class="alert.severity === 'critical' ? 'border-red-500' : 'border-orange-500'"
             >

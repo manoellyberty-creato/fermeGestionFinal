@@ -1,6 +1,7 @@
 <script setup>
 import { useCampaignStore } from "@/stores/campaign.store";
 import { computed } from "vue";
+import { confirmDelete } from "@/utils/notifications";
 
 const store = useCampaignStore();
 const emit = defineEmits(["open-assign", "remove-member"]);
@@ -24,11 +25,11 @@ const getMember = (roleId) => {
   return assignedAgents.value.find((a) => a.role === roleId);
 };
 
-const handleRemove = (member) => {
+const handleRemove = async (member) => {
   if (!member || !member.userId) return;
-  if (confirm(`Retirer ${member.userId.name} de ce projet ?`)) {
-    emit("remove-member", member);
-  }
+  const confirmed = await confirmDelete(`Retirer ${member.userId.name} de ce projet ?`);
+  if (!confirmed) return;
+  emit("remove-member", member);
 };
 </script>
 

@@ -2,7 +2,7 @@
 import { onMounted, ref, watch, computed } from 'vue'
 import { useCampaignStore } from '@/stores/campaign.store.js'
 import CampaignFilterBar from '@/components/CampaignFilterBar.vue'
-import { notifyError, notifySuccess } from '@/utils/notifications'
+import { notifyError, notifySuccess, confirmDelete } from '@/utils/notifications'
 
 const store = useCampaignStore()
 const loading = ref(true)
@@ -106,7 +106,8 @@ watch(filters, watchFilters, { deep: true })
 
 // Handle campaign deletion
 const deleteCampaign = async (id) => {
-  if (!confirm('Êtes-vous sûr de vouloir supprimer cette campagne ?')) return
+  const confirmed = await confirmDelete('Voulez-vous vraiment supprimer cette campagne ?')
+  if (!confirmed) return
   try {
     await store.deleteCampaign(id)
     notifySuccess('Campagne supprimée avec succès')

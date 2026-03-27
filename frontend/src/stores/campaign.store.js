@@ -101,23 +101,113 @@ export const useCampaignStore = defineStore('campaign', {
       }
     },
 
-    async fetchCampaignFullDetails(id) {
+    async fetchCampaignFullDetails(id, forceRefresh = false) {
+      // Si les données sont déjà chargées et pas de refresh forcé, retourner les données existantes
+      if (!forceRefresh && this.currentCampaign?._id === id && this.campaignDetails.animals?.length > 0) {
+        return {
+          campaign: this.currentCampaign,
+          ...this.campaignDetails
+        }
+      }
+
       this.loading = true
       try {
-        const res = await api.get(`${API_BASE}/${id}/details`)
-        this.currentCampaign = res.data.campaign
+        // Charger d'abord les données de base de la campagne
+        const campaignRes = await api.get(`${API_BASE}/${id}`)
+        this.currentCampaign = campaignRes.data
+
+        // Initialiser les détails vides
         this.campaignDetails = {
-          animals: res.data.animals,
-          prescriptions: res.data.prescriptions,
-          consumptions: res.data.consumptions,
-          transactions: res.data.transactions,
-          averageGrowth: res.data.averageGrowth
+          animals: [],
+          prescriptions: [],
+          consumptions: [],
+          transactions: [],
+          averageGrowth: []
         }
-        return res.data
+
+        // Charger les données détaillées en parallèle
+        const [detailsRes] = await Promise.all([
+          api.get(`${API_BASE}/${id}/details`)
+        ])
+
+        this.campaignDetails = {
+          animals: detailsRes.data.animals || [],
+          prescriptions: detailsRes.data.prescriptions || [],
+          consumptions: detailsRes.data.consumptions || [],
+          transactions: detailsRes.data.transactions || [],
+          averageGrowth: detailsRes.data.averageGrowth || []
+        }
+
+        return detailsRes.data
       } catch (err) {
         this.error = err.response?.data?.message || "Erreur chargement détails campagne"
+        throw err
       } finally {
         this.loading = false
+      }
+    },
+
+    // Charger uniquement les animaux (pour les onglets spécifiques)
+    async fetchCampaignAnimals(id) {
+      try {
+        if (this.currentCampaign?._id === id && this.campaignDetails.animals?.length > 0) {
+          return this.campaignDetails.animals
+        }
+        
+        const res = await api.get(`${API_BASE}/${id}/details`)
+        this.campaignDetails.animals = res.data.animals || []
+        return this.campaignDetails.animals
+      } catch (err) {
+        console.error("Erreur chargement animaux:", err)
+        return []
+      }
+    },
+
+    // Charger uniquement les prescriptions
+    async fetchCampaignPrescriptions(id) {
+      try {
+        if (this.currentCampaign?._id === id && this.campaignDetails.prescriptions?.length > 0) {
+          return this.campaignDetails.prescriptions
+        }
+        
+        const res = await api.get(`${API_BASE}/${id}/details`)
+        this.campaignDetails.prescriptions = res.data.prescriptions || []
+        return this.campaignDetails.prescriptions
+      } catch (err) {
+        console.error("Erreur chargement prescriptions:", err)
+        return []
+      }
+    },
+
+    // Charger uniquement les consommations
+    async fetchCampaignConsumptions(id) {
+      try {
+        if (this.currentCampaign?._id === id && this.campaignDetails.consumptions?.length > 0) {
+          return this.campaignDetails.consumptions
+        }
+        
+        const res = await api.get(`${API_BASE}/${id}/details`)
+        this.campaignDetails.consumptions = res.data.consumptions || []
+        return this.campaignDetails.consumptions
+      } catch (err) {
+        console.error("Erreur chargement consommations:", err)
+        return []
+      }
+    },
+
+    // Charger uniquement les transactions
+    async fetchCampaignTransactions(id) {
+      try {
+        if (this.currentCampaign?._id === id && this.campaignDetails.transactions?.length > 0) {
+          return this.campaignDetails.transactions
+        }
+        
+        const res = await api.get(`${API_BASE}/${id}/details`)
+        this.campaignDetails.transactions = res.data.transactions || []
+        return this.campaignDetails.transactions
+      } catch (err) {
+        console.error("Erreur chargement transactions:", err)
+        return []
       }
     },
 
@@ -169,7 +259,18 @@ export const useCampaignStore = defineStore('campaign', {
         if (index !== -1) {
           this.campaignDetails.animals[index] = res.data
         }
-        await this.fetchCampaignFullDetails(this.currentCampaign._id) // Rafraîchir la courbe
+        
+        // Mettre à jour seulement la courbe de croissance, pas tout recharger
+        // Option 1: Mettre à jour la courbe localement si possible
+        // Option 2: Recharger uniquement les données de croissance
+        const campaignId = this.currentCampaign._id
+        try {
+          const growthRes = await api.get(`${API_BASE}/${campaignId}/details`)
+          this.campaignDetails.averageGrowth = growthRes.data.averageGrowth || []
+        } catch (err) {
+          console.warn("Impossible de mettre à jour la courbe:", err)
+        }
+        
         return { success: true }
       } catch (err) {
         return { success: false, error: err.response?.data?.message || "Erreur enregistrement poids" }

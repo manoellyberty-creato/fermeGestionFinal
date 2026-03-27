@@ -55,7 +55,7 @@
           class="text-xs p-2 rounded flex items-center gap-2"
           :class="alertClass(alert)"
         >
-          <span>{{ alertIcon(alert) }}</span>
+          <span v-html="alertIcon(alert)"></span>
           <span>{{ alertMessage(alert) }}</span>
         </div>
       </div>
@@ -70,22 +70,30 @@
       <div class="flex gap-2">
         <button
           @click="$emit('use-product')"
-          class="flex-1 px-3 py-2 text-xs bg-purple-100 hover:bg-purple-200 text-purple-900 rounded font-medium transition"
-          :disabled="product.currentStock === 0"
+          class="flex-1 px-3 py-2 text-xs bg-green-100 hover:bg-green-200 text-green-900 rounded font-medium transition"
         >
-          📦 Utiliser
+          <svg class="w-4 h-4 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path>
+          </svg>
+          Utiliser
         </button>
         <button
           @click="$emit('restock')"
           class="flex-1 px-3 py-2 text-xs bg-blue-100 hover:bg-blue-200 text-blue-900 rounded font-medium transition"
         >
-          ➕ Réapprov.
+          <svg class="w-4 h-4 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+          </svg>
+          Réapprov.
         </button>
         <button
           @click="$emit('view-details')"
           class="px-3 py-2 text-xs bg-gray-100 hover:bg-gray-200 text-gray-900 rounded font-medium transition"
         >
-          👁️
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+          </svg>
         </button>
       </div>
     </div>
@@ -192,12 +200,12 @@ const alertClass = (alert) => {
 
 const alertIcon = (alert) => {
   const icons = {
-    expired: '❌',
-    nearExpiration: '⏰',
-    outOfStock: '📉',
-    lowStock: '📊'
+    expired: '<svg class="w-4 h-4 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>',
+    nearExpiration: '<svg class="w-4 h-4 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>',
+    outOfStock: '<svg class="w-4 h-4 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 17h8m0 0V9m0 8l-8-8-4 4-6-6"></path></svg>',
+    lowStock: '<svg class="w-4 h-4 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>'
   }
-  return icons[alert] || '⚠️'
+  return icons[alert] || '<svg class="w-4 h-4 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.732-.833-2.502 0L4.314 16.5c-.77.833.192 2.5 1.732 2.5z"></path></svg>'
 }
 
 const alertMessage = (alert) => {

@@ -21,6 +21,7 @@ import Reports from '../views/Reports.vue'
 import Finance from '../views/Finance.vue'
 import Movements from '../views/Movements.vue'
 import Budgets from '../views/Budgets.vue'
+import Analytics from '../views/Analytics.vue'
 import NavBar from '../layouts/NavBar.vue'
 import AsideBar from '../layouts/AsideBar.vue'
 import AnimalView from '../views/AnimalView.vue'
@@ -136,6 +137,7 @@ const routes = [
   { path: '/alerts', name: 'Alerts', component: Alert, meta: { requiresAuth: true } },
   { path: '/health', name: 'Health', component: Health, meta: { requiresAuth: true } },
   { path: '/finance', name: 'finance', component: Finance, meta: { requiresAuth: true } },
+  { path: '/analytics', name: 'analytics', component: Analytics, meta: { requiresAuth: true } },
   { path: '/movements', name: 'movements', component: Movements, meta: { requiresAuth: true } },
   { path: '/budgets', name: 'budgets', component: Budgets, meta: { requiresAuth: true } },
   

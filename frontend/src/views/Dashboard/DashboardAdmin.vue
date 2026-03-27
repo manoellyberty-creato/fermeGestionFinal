@@ -1,6 +1,6 @@
 <script setup>
 import { onMounted, computed, ref } from 'vue'
-import { useDashboard } from '../../stores/useDashboard'
+import { useDashboardStore } from '../../stores/dashboard.store.js'
 import { useAuthStore } from '../../stores/useAuth'
 import { useCampaignStore } from '../../stores/campaign.store'
 import { useTaskStore } from '../../stores/useTaskStore'
@@ -15,19 +15,19 @@ const props = defineProps({
   }
 })
 
-const dashboardStore = useDashboard()
+const dashboardStore = useDashboardStore()
 const authStore = useAuthStore()
 const campaignStore = useCampaignStore()
 const taskStore = useTaskStore()
 const router = useRouter()
 
-const criticalAlerts = computed(() => dashboardStore.dashboard.alerts?.filter(a => a.severity === 'critical') || [])
-const activeCampaigns = computed(() => campaignStore.campaigns.filter(c => c.status === 'active') || [])
+const criticalAlerts = computed(() => dashboardStore.criticalAlerts)
+const activeCampaigns = computed(() => dashboardStore.campaignPerformance.filter(c => c.status === 'active'))
 const selectedCampaign = ref(null)
 
 onMounted(async () => {
   try {
-    await dashboardStore.fetchAll()
+    await dashboardStore.fetchDashboardKPIs()
     await campaignStore.fetchCampaigns()
     if (activeCampaigns.value.length > 0) {
       selectedCampaign.value = activeCampaigns.value[0]
@@ -41,17 +41,11 @@ onMounted(async () => {
 })
 
 const getProgress = (campaign) => {
-  if (!campaign.startDate || !campaign.expectedEndDate) return 0
-  const start = new Date(campaign.startDate).getTime()
-  const end = new Date(campaign.expectedEndDate).getTime()
-  const now = new Date().getTime()
-  if (now < start) return 0
-  if (now > end) return 100
-  return Math.round(((now - start) / (end - start)) * 100)
+  return campaign.progress || 0
 }
 
 const formatCurrency = (val) => {
-  return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'XOF', minimumFractionDigits: 0 }).format(val)
+  return dashboardStore.formatCurrency(val)
 }
 
 const navigateToCampaign = (id) => {
@@ -61,6 +55,10 @@ const navigateToCampaign = (id) => {
 const exportGlobalReport = () => {
   notifySuccess("Préparation du rapport global...")
   window.print()
+}
+
+const manageAlerts = () => {
+  router.push('/alerts')
 }
 </script>
 
@@ -73,15 +71,12 @@ const exportGlobalReport = () => {
         <p class="text-gray-500 font-medium">Gestion globale et analyse en temps réel</p>
       </div>
       <div class="flex flex-wrap gap-3">
-        <button @click="router.push('/campaigns/create')" class="flex-1 md:flex-none px-4 py-2.5 bg-green-600 hover:bg-green-700 text-white rounded-lg font-semibold shadow-sm transition-all flex items-center justify-center gap-2">
+        <button @click="router.push({ name: 'CampaignCreate' })" class="flex-1 md:flex-none px-4 py-2.5 bg-green-600 hover:bg-green-700 text-white rounded-lg font-semibold shadow-sm transition-all flex items-center justify-center gap-2">
           <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd" /></svg>
           Nouvelle Campagne
         </button>
-        <button @click="exportGlobalReport" class="flex-1 md:flex-none px-4 py-2.5 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 rounded-lg font-semibold shadow-sm transition-all flex items-center justify-center gap-2">
-          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-400" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M6 2a2 2 0 00-2 2v12a2 2 0 002 2h8a2 2 0 002-2V7.414A2 2 0 0015.414 6L12 2.586A2 2 0 0010.586 2H6zm5 6a1 1 0 10-2 0v3.586l-1.293-1.293a1 1 0 10-1.414 1.414l3 3a1 1 0 001.414 0l3-3a1 1 0 00-1.414-1.414L11 11.586V8z" clip-rule="evenodd" /></svg>
-          Rapport Global
-        </button>
-        <button @click="router.push('/alerts')" class="flex-1 md:flex-none px-4 py-2.5 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 rounded-lg font-semibold shadow-sm transition-all flex items-center justify-center gap-2">
+
+        <button @click="manageAlerts()" class="flex-1 md:flex-none px-4 py-2.5 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 rounded-lg font-semibold shadow-sm transition-all flex items-center justify-center gap-2">
           <div class="relative">
             <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-400" viewBox="0 0 20 20" fill="currentColor"><path d="M10 2a6 6 0 00-6 6v3.586l-.707.707A1 1 0 004 14h12a1 1 0 00.707-1.707L16 11.586V8a6 6 0 00-6-6zM10 18a3 3 0 01-3-3h6a3 3 0 01-3 3z" /></svg>
             <span v-if="criticalAlerts.length > 0" class="absolute -top-1 -right-1 flex h-3 w-3"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span><span class="relative inline-flex rounded-full h-3 w-3 bg-red-500"></span></span>
@@ -97,15 +92,6 @@ const exportGlobalReport = () => {
           Équipe
         </button>
       </div>
-    </div>
-
-    <!-- Bannière Alertes Critiques -->
-    <div v-if="criticalAlerts.length > 0" class="bg-red-600 rounded-xl p-4 flex items-center justify-between text-white shadow-lg animate-pulse">
-      <div class="flex items-center gap-3">
-        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
-        <span class="font-bold">Alerte Critique : {{ criticalAlerts[0].message || criticalAlerts[0] }}</span>
-      </div>
-      <button @click="router.push('/alerts')" class="text-xs uppercase font-black bg-red-800 px-3 py-1 rounded-full hover:bg-red-900 transition-colors">Détails</button>
     </div>
 
     <!-- KPIs Globaux -->
@@ -162,21 +148,23 @@ const exportGlobalReport = () => {
         <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
           <h2 class="text-xl font-bold text-gray-800 mb-6">Performance par Département</h2>
           <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div v-for="dept in dashboardStore.dashboard.departmentPerformance" :key="dept.name" class="p-4 rounded-xl border border-gray-100 bg-gray-50/50">
-              <p class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">{{ dept.name }}</p>
+            <div v-for="(stats, name) in dashboardStore.departmentStats" :key="name" class="p-4 rounded-xl border border-gray-100 bg-gray-50/50">
+              <p class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">{{ name }}</p>
               <div class="flex items-end justify-between">
                 <div>
-                  <p class="text-2xl font-black text-gray-800">{{ dept.animals }}</p>
+                  <p class="text-2xl font-black text-gray-800">{{ stats.animals }}</p>
                   <p class="text-[10px] text-gray-500 font-bold">Animaux actifs</p>
                 </div>
                 <div class="text-right">
-                  <p class="text-sm font-bold" :class="dept.roi >= 0 ? 'text-green-600' : 'text-red-600'">{{ dept.roi >= 0 ? '+' : '' }}{{ dept.roi }}% ROI</p>
+                  <p class="text-sm font-bold" :class="stats.revenue >= stats.expenses ? 'text-green-600' : 'text-red-600'">
+                    {{ ((stats.revenue - stats.expenses) / stats.expenses * 100).toFixed(1) }}% ROI
+                  </p>
                   <p class="text-[10px] text-gray-400 font-medium">Rentabilité</p>
                 </div>
               </div>
             </div>
             <!-- Mock data if empty -->
-            <template v-if="!dashboardStore.dashboard.departmentPerformance?.length">
+            <template v-if="!Object.keys(dashboardStore.departmentStats).length">
               <div class="p-4 rounded-xl border border-gray-100 bg-gray-50/50">
                 <p class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">Volaille</p>
                 <p class="text-2xl font-black text-gray-300">N/A</p>
@@ -247,10 +235,10 @@ const exportGlobalReport = () => {
         <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
           <div class="p-6 border-b border-gray-50 flex items-center justify-between">
             <h2 class="text-lg font-bold text-gray-800">Alertes Récentes</h2>
-            <router-link to="/alerts" class="text-xs font-bold text-blue-600 hover:underline">Tout voir</router-link>
+            <button @click="manageAlerts()" class="text-xs font-bold text-blue-600 hover:underline">Tout voir</button>
           </div>
           <div class="p-6 space-y-4">
-            <div v-for="alert in dashboardStore.dashboard.alerts?.slice(0, 5)" :key="alert._id" class="flex gap-4 group">
+            <div v-for="alert in dashboardStore.alerts.slice(0, 5)" :key="alert._id || alert.id" class="flex gap-4 group">
               <div class="mt-1">
                 <div :class="[
                   'w-2 h-2 rounded-full',
@@ -263,7 +251,7 @@ const exportGlobalReport = () => {
                 <p v-if="alert.createdAt" class="text-[10px] text-gray-400 font-medium">{{ new Date(alert.createdAt).toLocaleString() }}</p>
               </div>
             </div>
-            <div v-if="!dashboardStore.dashboard.alerts?.length" class="text-center py-4">
+            <div v-if="!dashboardStore.alerts.length" class="text-center py-4">
               <p class="text-sm text-gray-400 font-medium">Aucune alerte récente</p>
             </div>
           </div>

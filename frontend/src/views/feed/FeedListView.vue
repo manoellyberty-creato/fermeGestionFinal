@@ -3,6 +3,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useFeed } from '../../stores/useFeed'
 import FeedCard from '../../components/feed/FeedCard.vue'
 import FeedForm from '../../components/feed/FeedForm.vue'
+import { confirmDelete } from '../../utils/notifications'
 
 const feedStore = useFeed()
 const showForm = ref(false)
@@ -58,12 +59,12 @@ const handleEdit = (feed) => {
 }
 
 const handleDelete = async (id) => {
-  if (confirm('Êtes-vous sûr de vouloir supprimer ce produit ?')) {
-    try {
-      await feedStore.deleteFeed(id)
-    } catch (err) {
-      console.error('Erreur:', err)
-    }
+  const confirmed = await confirmDelete('Êtes-vous sûr de vouloir supprimer ce produit ?')
+  if (!confirmed) return
+  try {
+    await feedStore.deleteFeed(id)
+  } catch (err) {
+    console.error('Erreur:', err)
   }
 }
 

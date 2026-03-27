@@ -115,7 +115,10 @@ const getStatusLabel = (status) => {
       </div>
       <div class="flex gap-3">
         <button @click="router.push('/campaigns/create')" class="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-xl font-bold text-sm shadow-lg shadow-green-100 transition-all flex items-center gap-2">
-          ➕ Nouvelle Campagne
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+          </svg>
+          Nouvelle Campagne
         </button>
         <div class="bg-white border border-gray-200 rounded-xl p-1 flex shadow-sm">
           <button @click="viewMode = 'grid'" :class="['p-1.5 rounded-lg transition-all', viewMode === 'grid' ? 'bg-gray-100 text-blue-600' : 'text-gray-400']">
@@ -184,7 +187,15 @@ const getStatusLabel = (status) => {
                 <p class="text-xs text-gray-400 font-bold uppercase tracking-widest">{{ camp.department?.name || 'Secteur inconnu' }}</p>
               </div>
               <div class="p-3 bg-gray-50 rounded-2xl group-hover:bg-green-50 transition-colors">
-                <span class="text-2xl">{{ camp.department?.name === 'Volaille' ? '🐔' : camp.department?.name === 'Bétail' ? '🐄' : '🐟' }}</span>
+                <svg v-if="camp.department?.name === 'Volaille'" class="w-8 h-8 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"></path>
+                </svg>
+                <svg v-else-if="camp.department?.name === 'Bétail'" class="w-8 h-8 text-amber-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path>
+                </svg>
+                <svg v-else class="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"></path>
+                </svg>
               </div>
             </div>
 
@@ -222,7 +233,10 @@ const getStatusLabel = (status) => {
               </div>
               <div class="flex gap-2">
                 <button @click="router.push(`/campaigns/${camp._id}`)" class="p-2 text-blue-600 hover:bg-blue-50 rounded-xl transition-colors">
-                  👁️
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                  </svg>
                 </button>
                 <button v-if="camp.status === 'active'" @click="handleCloseCampaign(camp._id)" class="px-3 py-1.5 bg-gray-800 text-white text-[10px] font-black rounded-xl hover:bg-black transition-all">
                   CLÔTURER
@@ -283,7 +297,11 @@ const getStatusLabel = (status) => {
       </div>
 
       <div v-if="store.campaigns.length === 0" class="py-20 text-center bg-white rounded-3xl border-2 border-dashed border-gray-200">
-        <p class="text-4xl mb-4">🚜</p>
+        <p class="text-4xl mb-4">
+          <svg class="w-12 h-12 mx-auto text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12l2 2 4-4m7.5-2.25a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+          </svg>
+        </p>
         <h3 class="text-xl font-bold text-gray-800">Aucune campagne trouvée</h3>
         <p class="text-gray-400">Modifiez vos filtres ou créez une nouvelle campagne.</p>
       </div>

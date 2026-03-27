@@ -5,6 +5,7 @@ import HealthProductCard from "../components/health/HealthProductCard.vue";
 import HealthProductForm from "../components/health/HealthProductForm.vue";
 import PrescriptionCard from "../components/health/PrescriptionCard.vue";
 import PrescriptionForm from "../components/health/PrescriptionForm.vue";
+import { confirmDelete } from "../utils/notifications";
 
 const healthStore = useHealth();
 const activeTab = ref("products");
@@ -48,12 +49,12 @@ const handleEditProduct = (product) => {
 };
 
 const handleDeleteProduct = async (id) => {
-  if (confirm("Êtes-vous sûr de vouloir supprimer ce produit ?")) {
-    try {
-      await healthStore.deleteProduct(id);
-    } catch (err) {
-      console.error("Erreur:", err);
-    }
+  const confirmed = await confirmDelete("Êtes-vous sûr de vouloir supprimer ce produit ?");
+  if (!confirmed) return;
+  try {
+    await healthStore.deleteProduct(id);
+  } catch (err) {
+    console.error("Erreur:", err);
   }
 };
 
@@ -74,12 +75,12 @@ const handleEditPrescription = (prescription) => {
 };
 
 const handleDeletePrescription = async (id) => {
-  if (confirm("Êtes-vous sûr de vouloir supprimer cette prescription ?")) {
-    try {
-      await healthStore.deletePrescription(id);
-    } catch (err) {
-      console.error("Erreur:", err);
-    }
+  const confirmed = await confirmDelete("Êtes-vous sûr de vouloir supprimer cette prescription ?");
+  if (!confirmed) return;
+  try {
+    await healthStore.deletePrescription(id);
+  } catch (err) {
+    console.error("Erreur:", err);
   }
 };
 
